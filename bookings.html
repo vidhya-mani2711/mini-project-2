@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mehndi Art - Bookings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body class="bg-amber-50">
+    <nav class="bg-amber-800 text-white p-4">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="text-2xl font-bold">Mehndi Art</div>
+            <div class="hidden md:flex items-center space-x-4">
+                <a href="index.html" class="hover:text-amber-200">Home</a>
+                <a href="gallery.html" class="hover:text-amber-200">Gallery</a>
+                <a href="services.html" class="hover:text-amber-200">Services</a>
+                <a href="about.html" class="hover:text-amber-200">About</a>
+                <a href="contact.html" class="hover:text-amber-200">Contact</a>
+                <a href="contact.html" class="ml-2 bg-amber-600 text-white px-4 py-2 rounded-full hover:bg-amber-700 transition">Booking</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="py-16">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-bold text-amber-900 mb-6">Bookings</h1>
+
+            <p id="status" class="text-gray-600 mb-4">Loading bookings...</p>
+
+            <div class="bg-white rounded-lg shadow p-4">
+                <ul id="bookings-list" class="space-y-3">
+                    <!-- Bookings will be injected here -->
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-amber-800 text-white py-6 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 Mehndi Art</p>
+        </div>
+    </footer>
+
+    <script>
+        // Fetch bookings from backend and show names + details
+        async function fetchBookings() {
+            const statusEl = document.getElementById('status');
+            const listEl = document.getElementById('bookings-list');
+            try {
+                const res = await fetch('http://localhost:3000/api/bookings');
+                if (!res.ok) throw new Error('Network response not ok');
+                const json = await res.json();
+                if (!json.ok) throw new Error('API error');
+
+                const bookings = json.bookings || [];
+                listEl.innerHTML = '';
+                if (bookings.length === 0) {
+                    listEl.innerHTML = '<li class="text-gray-700">No bookings yet.</li>';
+                } else {
+                    bookings.slice().reverse().forEach(b => {
+                        const li = document.createElement('li');
+                        li.className = 'p-3 border rounded-lg flex justify-between items-start';
+                        li.innerHTML = `
+                            <div>
+                                <div class="font-semibold text-amber-800">${escapeHtml(b.name || '')}</div>
+                                <div class="text-sm text-gray-600">${escapeHtml(b.email || '')} • ${escapeHtml(b.phone || '')}</div>
+                                <div class="text-sm text-gray-700 mt-2">Service: ${escapeHtml(b.service || '—')} • Date: ${escapeHtml(b.date || '—')}</div>
+                            </div>
+                            <div class="text-xs text-gray-500">${new Date(b.createdAt).toLocaleString()}</div>
+                        `;
+                        listEl.appendChild(li);
+                    });
+                }
+
+                statusEl.textContent = `Loaded ${bookings.length} booking(s)`;
+            } catch (err) {
+                console.error('Failed to fetch bookings', err);
+                statusEl.textContent = 'Unable to load bookings — make sure the backend is running.';
+                listEl.innerHTML = '<li class="text-red-600">Error loading bookings</li>';
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // initial load and poll every 5s
+        fetchBookings();
+        setInterval(fetchBookings, 5000);
+    </script>
+</body>
+</html>
